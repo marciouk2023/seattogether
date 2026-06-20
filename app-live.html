@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>SeatTogether — Live Flight · W6 2459 IST → LHR</title>
+<meta name="description" content="Live Flight companion: free-seat finder, live status, aircraft-swap alerts, the live lobby and perfectly-timed nudges — so you sit together for free." />
+<meta name="theme-color" content="#E81932" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+<style>
+  :root{
+    --red:#E81932; --red-2:#ff2d46; --red-deep:#c4122a; --red-dark:#a30f23; --red-soft:#fdeef0;
+    --navy:#10172a; --navy-2:#161f38; --navy-3:#1d2747; --navy-line:#27314e;
+    --ink:#161616; --soft:#3c424f; --muted:#6b7280; --faint:#9aa0ac;
+    --paper:#ffffff; --mist:#f6f7f9; --cloud:#eef1f5; --line:#e5e8ee;
+    --sky-tint:#eaf3fb; --sky-ink:#1f5fa6;
+    --ok:#0c8a4d; --ok-soft:#eafaf0; --ok-line:#bfe9cf;
+    --amber:#b7791f; --amber-soft:#fff7e6; --amber-line:#f2dca0;
+    --r:14px; --r-sm:10px; --r-lg:20px; --maxw:1140px;
+    --shadow:0 24px 60px -26px rgba(16,23,42,.42);
+    --shadow-sm:0 10px 30px -16px rgba(16,23,42,.30);
+    --shadow-card:0 2px 16px -6px rgba(16,23,42,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--mist);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3,.tt{font-family:'Inter','Manrope',sans-serif;letter-spacing:-.02em;line-height:1.1}
+  a{color:inherit;text-decoration:none}
+  [data-lucide]{width:1em;height:1em}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+
+  /* ===== TOP BAR ===== */
+  .topbar{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .topbar-in{display:flex;align-items:center;justify-content:space-between;height:62px;gap:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+  .brand .mk{width:32px;height:32px;border-radius:9px;background:var(--red);display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 6px 14px -6px rgba(232,25,50,.6)}
+  .brand b{color:var(--red)}
+  .home-link{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:var(--soft);padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;transition:border-color .15s,color .15s}
+  .home-link:hover{border-color:var(--ink);color:var(--ink)}
+  .home-link [data-lucide]{font-size:16px}
+  .demo-tag{display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#dfe6f5;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+  .demo-tag .dt{width:6px;height:6px;border-radius:50%;background:#ffd166}
+  @media(max-width:560px){.home-link span,.brand b{display:inline}.demo-tag{display:none}}
+
+  /* shared little badges */
+  .live-dot{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#16a34a}
+  .live-dot .b{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+  .mini-demo{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8a909c;background:var(--cloud);border:1px solid var(--line);padding:2px 7px;border-radius:999px;vertical-align:middle}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:22px 20px 110px}
+
+  /* ===== AIRCRAFT-SWAP ALERT ===== */
+  .swap-alert{display:flex;align-items:flex-start;gap:13px;background:linear-gradient(180deg,#fff,var(--sky-tint));border:1px solid #cfe4fb;border-left:4px solid var(--sky-ink);border-radius:var(--r);padding:14px 16px;margin-bottom:18px;box-shadow:var(--shadow-card)}
+  .swap-alert .ic{width:38px;height:38px;border-radius:11px;background:#fff;border:1px solid #cfe4fb;color:var(--sky-ink);display:grid;place-items:center;font-size:19px;flex-shrink:0}
+  .swap-alert b{font-size:15px;color:var(--ink)}
+  .swap-alert p{font-size:13.5px;color:var(--soft);margin-top:2px}
+  .swap-alert .x{margin-left:auto;background:none;border:0;color:var(--faint);cursor:pointer;font-size:18px;padding:4px;border-radius:8px;line-height:1;flex-shrink:0;transition:background .15s,color .15s}
+  .swap-alert .x:hover{background:#fff;color:var(--ink)}
+
+  /* ===== FLIGHT HEADER / LIVE STATUS BAR ===== */
+  .flighthead{background:linear-gradient(140deg,var(--navy-2),var(--navy));color:#fff;border-radius:var(--r-lg);padding:22px 22px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .flighthead:before{content:"";position:absolute;inset:0;background:radial-gradient(60% 80% at 90% 0%,rgba(232,25,50,.22),transparent 70%);pointer-events:none}
+  .flighthead .fh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2;flex-wrap:wrap}
+  .airline-line{display:flex;align-items:center;gap:10px}
+  .airline-line .logo{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;color:#fff;font-size:17px}
+  .airline-line .fn{font-weight:800;font-size:18px;letter-spacing:-.01em}
+  .airline-line .al{font-size:12.5px;color:#aeb6c8}
+  .route{display:flex;align-items:center;gap:16px;margin:18px 0 4px;position:relative;z-index:2;flex-wrap:wrap}
+  .ap{display:flex;flex-direction:column}
+  .ap .code{font-family:'Manrope','Inter';font-weight:800;font-size:30px;line-height:1}
+  .ap .city{font-size:12px;color:#aeb6c8;margin-top:3px}
+  .ap .time{font-size:13px;color:#dbe1ee;font-weight:600;margin-top:6px}
+  .routeline{flex:1;min-width:120px;display:flex;align-items:center;gap:8px;color:#7d88a3}
+  .routeline .ln{flex:1;height:2px;background:repeating-linear-gradient(90deg,#3a455f 0,#3a455f 6px,transparent 6px,transparent 11px)}
+  .routeline [data-lucide]{font-size:18px;color:#ff6173}
+  .fh-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;position:relative;z-index:2}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:#e7ecf6}
+  .pill [data-lucide]{font-size:15px;color:#aeb6c8}
+  .pill.status-ontime{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#86efac}
+  .pill.status-ontime [data-lucide]{color:#86efac}
+  .pill.status-delayed{background:rgba(232,25,50,.16);border-color:rgba(255,138,150,.4);color:#ffb3bc}
+  .pill.gate b{color:#fff;font-weight:800;margin-left:2px}
+  .countdown{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:var(--r);padding:13px 16px;margin-top:16px;position:relative;z-index:2}
+  .countdown .cd-ic{width:36px;height:36px;border-radius:10px;background:rgba(232,25,50,.18);display:grid;place-items:center;color:#ff8a96;font-size:18px;flex-shrink:0}
+  .countdown .cd-lab{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:#aeb6c8;font-weight:700}
+  .countdown .cd-time{font-family:'Manrope','Inter';font-weight:800;font-size:22px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .countdown .cd-live{margin-left:auto}
+
+  /* ===== LAYOUT GRID ===== */
+  .grid{display:grid;grid-template-columns:1.45fr .85fr;gap:18px;margin-top:18px;align-items:start}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}}
+
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-card)}
+  .card-h{display:flex;align-items:center;gap:11px;padding:18px 20px 0}
+  .card-h .ci{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+  .card-h .ci.green{background:var(--ok-soft);color:var(--ok)}
+  .card-h .ci.red{background:var(--red-soft);color:var(--red)}
+  .card-h .ci.navy{background:var(--sky-tint);color:var(--sky-ink)}
+  .card-h h2{font-size:18px;font-weight:800}
+  .card-h .sub{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .card-h .right{margin-left:auto}
+  .card-b{padding:16px 20px 20px}
+
+  /* ===== FREE-SEAT CALLOUT ===== */
+  .callout{position:relative;overflow:hidden;background:linear-gradient(135deg,#ecfdf3,#d9f7e4);border:1.5px solid var(--ok-line);border-radius:var(--r);padding:18px 18px;margin:0 20px 4px}
+  .callout.pulse{animation:calloutPulse 3.4s ease-in-out infinite}
+  @keyframes calloutPulse{0%,100%{box-shadow:0 0 0 0 rgba(12,138,77,0)}50%{box-shadow:0 0 0 5px rgba(12,138,77,.10)}}
+  .callout .co-top{display:flex;align-items:center;gap:9px;color:var(--ok);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  .callout .co-top [data-lucide]{font-size:17px}
+  .callout p{font-size:16px;color:#0b5a37;margin:8px 0 4px;font-weight:600;line-height:1.45}
+  .callout p b{color:#0a3d27;font-weight:800;background:rgba(255,255,255,.6);padding:0 5px;border-radius:5px}
+  .callout .co-sub{font-size:13px;color:#1c7a4f;font-weight:500;margin-bottom:14px}
+  .callout .grab{display:inline-flex;align-items:center;gap:8px;background:var(--ok);color:#fff;font-weight:800;font-size:14px;padding:11px 18px;border-radius:999px;border:0;cursor:pointer;transition:background .15s,transform .15s;box-shadow:0 10px 22px -10px rgba(12,138,77,.7)}
+  .callout .grab:hover{background:#0a7a44;transform:translateY(-1px)}
+  .callout .grab [data-lucide]{font-size:16px}
+
+  /* ===== SEAT MAP ===== */
+  .mapwrap{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,#fafbfc,#fff);padding:14px 8px;max-height:430px;overflow:auto;margin-top:14px}
+  .plane{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:max-content;margin:0 auto}
+  .nose{font-size:10px;font-weight:700;color:var(--faint);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .nose [data-lucide]{font-size:13px;color:var(--faint)}
+  .seatrow{display:flex;align-items:center;gap:4px}
+  .rnum{width:20px;text-align:center;font-size:10px;color:var(--faint);font-weight:700}
+  .seat{width:24px;height:24px;border-radius:6px;font-size:9px;font-weight:700;display:grid;place-items:center;transition:transform .1s}
+  .seat.free{background:#e7f8ef;border:1px solid var(--ok-line);color:#1c8a52}
+  .seat.occ{background:#fbe7ea;border:1px solid #f3c4cc;color:#c98a93}
+  .seat.you{background:var(--red);border:1px solid var(--red-deep);color:#fff;box-shadow:0 4px 10px -3px rgba(232,25,50,.7)}
+  .seat.blocked{background:#eef0f3;border:1px solid #e1e4e9;color:#c2c6cf}
+  .seat.target{background:#fff;border:2px dashed var(--ok);color:var(--ok);animation:targetGlow 1.8s ease-in-out infinite}
+  @keyframes targetGlow{0%,100%{box-shadow:0 0 0 0 rgba(12,138,77,.4)}50%{box-shadow:0 0 0 4px rgba(12,138,77,.12)}}
+  .seat.flash{animation:seatFlash 1.2s ease 2}
+  @keyframes seatFlash{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+  .aisle{width:14px;text-align:center;font-size:8px;color:var(--faint)}
+  .exit-row{position:relative}
+  .exitlabel{font-size:8.5px;color:#7fb0e0;letter-spacing:.04em;display:flex;align-items:center;gap:3px;padding:0 4px}
+  .legend{display:flex;gap:14px;justify-content:center;margin-top:13px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:13px;height:13px;border-radius:4px}
+  .legend i.free{background:#e7f8ef;border:1px solid var(--ok-line)}
+  .legend i.occ{background:#fbe7ea;border:1px solid #f3c4cc}
+  .legend i.you{background:var(--red)}
+  .legend i.blocked{background:#eef0f3;border:1px solid #e1e4e9}
+  .map-note{font-size:11.5px;color:var(--faint);text-align:center;margin-top:10px;line-height:1.5;display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}
+  .map-note [data-lucide]{font-size:13px}
+
+  /* ===== LIVE LOBBY ===== */
+  .lobby .lobby-count{display:flex;align-items:center;gap:13px;background:linear-gradient(135deg,var(--red-soft),#fff);border:1px solid #f6d2d8;border-radius:var(--r);padding:14px 15px;margin-bottom:14px}
+  .lobby .lobby-count .num{font-family:'Manrope','Inter';font-weight:900;font-size:32px;color:var(--red);line-height:1;font-variant-numeric:tabular-nums}
+  .lobby .lobby-count .lc-txt b{font-size:14px;color:var(--ink);font-weight:800;display:block;line-height:1.25}
+  .lobby .lobby-count .lc-txt span{font-size:12px;color:var(--muted)}
+  .avatars{display:flex;align-items:center;margin-bottom:16px}
+  .avatars .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12.5px;font-weight:800;border:2.5px solid #fff;margin-left:-8px;box-shadow:0 2px 6px -2px rgba(16,23,42,.35)}
+  .avatars .av:first-child{margin-left:0}
+  .avatars .more{background:var(--cloud)!important;color:var(--soft)!important;font-size:12px}
+  .feed{display:flex;flex-direction:column;gap:9px;max-height:300px;overflow:auto;padding-right:2px}
+  .feed-item{display:flex;align-items:flex-start;gap:10px;background:var(--mist);border:1px solid var(--line);border-radius:12px;padding:11px 12px;animation:feedIn .45s cubic-bezier(.2,.7,.3,1)}
+  @keyframes feedIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+  .feed-item .fav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;flex-shrink:0}
+  .feed-item .ftxt{font-size:13.5px;color:var(--soft);line-height:1.4}
+  .feed-item .ftxt b{color:var(--ink);font-weight:700}
+  .feed-item .ftime{font-size:11px;color:var(--faint);margin-top:2px}
+  .feed-item.system{background:#fff;border-style:dashed}
+  .feed-item.system .fav{background:var(--navy)!important}
+  .join-lobby{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--red);color:#fff;font-weight:800;font-size:15px;padding:13px;border-radius:999px;border:0;cursor:pointer;margin-top:14px;transition:background .15s,transform .15s;box-shadow:0 12px 26px -12px rgba(232,25,50,.7)}
+  .join-lobby:hover{background:var(--red-deep);transform:translateY(-1px)}
+  .join-lobby.joined{background:var(--ok);box-shadow:none;cursor:default}
+  .join-lobby [data-lucide]{font-size:17px}
+
+  /* ===== TIMELINE ===== */
+  .timeline{position:relative;padding-left:8px}
+  .tl-item{position:relative;display:flex;gap:14px;padding-bottom:20px}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-rail{position:relative;display:flex;flex-direction:column;align-items:center}
+  .tl-dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;flex-shrink:0;z-index:2;border:2px solid #fff}
+  .tl-dot.done{background:var(--ok);color:#fff}
+  .tl-dot.now{background:var(--red);color:#fff;box-shadow:0 0 0 0 rgba(232,25,50,.5);animation:pulse 2.2s infinite}
+  .tl-dot.up{background:var(--mist);border:2px solid var(--line);color:var(--faint)}
+  .tl-line{position:absolute;top:30px;bottom:-6px;width:2px;background:var(--line)}
+  .tl-item:last-child .tl-line{display:none}
+  .tl-line.done{background:var(--ok)}
+  .tl-body{padding-top:3px;flex:1}
+  .tl-body .tt-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tl-body b{font-size:14.5px;color:var(--ink);font-weight:700}
+  .tl-body .when{font-size:12px;color:var(--muted)}
+  .tl-body p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .tl-tag{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
+  .tl-tag.done{background:var(--ok-soft);color:var(--ok)}
+  .tl-tag.now{background:var(--red-soft);color:var(--red-deep)}
+  .tl-tag.up{background:var(--cloud);color:var(--soft)}
+
+  /* ===== TOAST ===== */
+  .toast-wrap{position:fixed;left:0;right:0;bottom:18px;z-index:90;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 16px}
+  .toast{pointer-events:auto;background:var(--navy);color:#fff;border-radius:14px;padding:13px 17px;display:flex;align-items:center;gap:11px;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);max-width:420px;width:100%;animation:toastIn .4s cubic-bezier(.2,.7,.3,1)}
+  @keyframes toastIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .toast .ti{width:34px;height:34px;border-radius:10px;background:rgba(34,197,94,.2);color:#86efac;display:grid;place-items:center;font-size:17px;flex-shrink:0}
+  .toast b{font-size:14px;display:block;line-height:1.3}
+  .toast span{font-size:12px;color:#aeb6c8}
+
+  /* ===== MODAL ===== */
+  .modal-bg{position:fixed;inset:0;z-index:95;background:rgba(16,23,42,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:18px}
+  .modal-bg.open{display:flex;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{background:#fff;border-radius:var(--r-lg);max-width:440px;width:100%;padding:26px 24px;box-shadow:var(--shadow);animation:modalIn .3s cubic-bezier(.2,.7,.3,1)}
+  @keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+  .modal .mh{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .modal .mh .mi{width:44px;height:44px;border-radius:13px;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:22px;flex-shrink:0}
+  .modal h3{font-size:20px;font-weight:800}
+  .modal .mh span{font-size:12.5px;color:var(--muted)}
+  ol.grabsteps{list-style:none;counter-reset:g;margin:6px 0 4px}
+  ol.grabsteps li{counter-increment:g;position:relative;padding:11px 0 11px 40px;border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}
+  ol.grabsteps li:last-child{border-bottom:0}
+  ol.grabsteps li b{color:var(--ink)}
+  ol.grabsteps li:before{content:counter(g);position:absolute;left:0;top:10px;width:26px;height:26px;border-radius:8px;background:var(--ok);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+  .modal .mnote{background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber);border-radius:var(--r-sm);padding:11px 13px;font-size:12.5px;margin:14px 0 16px;display:flex;gap:9px;line-height:1.45}
+  .modal .mnote [data-lucide]{font-size:16px;flex-shrink:0;margin-top:1px}
+  .modal .mclose{width:100%;background:var(--ink);color:#fff;font-weight:800;font-size:15px;padding:13px;border-radius:999px;border:0;cursor:pointer;transition:background .15s}
+  .modal .mclose:hover{background:#000}
+
+  /* ===== ARCHITECTURE NOTE ===== */
+  .archnote{margin-top:20px;background:var(--navy);color:#aeb6c8;border-radius:var(--r-lg);padding:20px 22px;font-size:13px;line-height:1.65}
+  .archnote h3{color:#fff;font-size:15px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .archnote h3 [data-lucide]{color:#ff8a96;font-size:18px}
+  .archnote b{color:#dfe6f5}
+  .archnote code{background:rgba(255,255,255,.08);border:1px solid var(--navy-line);border-radius:5px;padding:1px 6px;font-size:12px;color:#cdd4e2}
+  .archnote ul{list-style:none;margin-top:10px;display:grid;gap:7px}
+  .archnote li{display:flex;gap:9px;align-items:flex-start}
+  .archnote li [data-lucide]{color:#86efac;font-size:15px;flex-shrink:0;margin-top:2px}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div style="display:flex;align-items:center;gap:14px">
+      <a href="index.html" class="home-link"><i data-lucide="arrow-left"></i> <span>Home</span></a>
+      <a href="index.html" class="brand"><span class="mk"><i data-lucide="armchair"></i></span>Seat<b>Together</b></a>
+    </div>
+    <span class="demo-tag"><span class="dt"></span> Live demo · simulated data</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== 3. AIRCRAFT-SWAP ALERT ===== -->
+  <div class="swap-alert" id="swapAlert">
+    <span class="ic"><i data-lucide="plane"></i></span>
+    <div>
+      <b>Heads up — your aircraft changed to an Airbus A321neo.</b>
+      <p>We've automatically re-rendered the correct seat map below. <span class="mini-demo">demo</span></p>
+    </div>
+    <button class="x" id="swapAlertClose" aria-label="Dismiss"><i data-lucide="x"></i></button>
+  </div>
+
+  <!-- ===== 1. LIVE STATUS BAR / FLIGHT HEADER ===== -->
+  <section class="flighthead">
+    <div class="fh-top">
+      <div class="airline-line">
+        <span class="logo"><i data-lucide="plane-takeoff"></i></span>
+        <div>
+          <div class="fn" id="flightNumber">W6 2459</div>
+          <div class="al" id="airlineName">Wizz Air · Airbus A321neo</div>
+        </div>
+      </div>
+      <span class="live-dot"><span class="b"></span> Live</span>
+    </div>
+
+    <div class="route">
+      <div class="ap">
+        <span class="code">IST</span>
+        <span class="city">Istanbul</span>
+        <span class="time">Dep 14:35</span>
+      </div>
+      <div class="routeline">
+        <div class="ln"></div><i data-lucide="plane"></i><div class="ln"></div>
+      </div>
+      <div class="ap" style="text-align:right;align-items:flex-end">
+        <span class="code">LHR</span>
+        <span class="city">London Heathrow</span>
+        <span class="time">Arr 17:05</span>
+      </div>
+    </div>
+
+    <div class="fh-meta">
+      <span class="pill status-ontime" id="statusPill"><i data-lucide="check-circle-2"></i> On time</span>
+      <span class="pill gate"><i data-lucide="door-open"></i> Gate <b id="gateNum">B12</b></span>
+      <span class="pill"><i data-lucide="calendar"></i> Today</span>
+      <span class="pill"><i data-lucide="armchair"></i> Your seats <b style="color:#fff;margin-left:3px" id="yourSeatsLabel">11C · 32E</b></span>
+    </div>
+
+    <div class="countdown">
+      <span class="cd-ic"><i data-lucide="timer"></i></span>
+      <div>
+        <div class="cd-lab">Boarding starts in</div>
+        <div class="cd-time" id="countdown">01:12:00</div>
+      </div>
+      <span class="cd-live live-dot cd-live"><span class="b"></span> Live</span>
+    </div>
+  </section>
+
+  <div class="grid">
+
+    <!-- LEFT COLUMN -->
+    <div>
+      <!-- ===== 2. FREE-SEAT FINDER (HERO) ===== -->
+      <section class="card">
+        <div class="card-h">
+          <span class="ci green"><i data-lucide="sparkles"></i></span>
+          <div>
+            <h2>Free-Seat Finder</h2>
+            <div class="sub">The two ways to sit together — and the free one comes first.</div>
+          </div>
+          <span class="right live-dot"><span class="b"></span> Live</span>
+        </div>
+
+        <!-- prominent callout -->
+        <div class="callout pulse" id="freeCallout">
+          <div class="co-top"><i data-lucide="party-popper"></i> Good news</div>
+          <p>Seats <b id="freeSeatA">14E</b> + <b id="freeSeatB">14F</b> are <b>free right now</b>, side by side near the front.</p>
+          <div class="co-sub">Grab them at online check-in — no swap, no asking anyone, no payment.</div>
+          <button class="grab" id="grabBtn"><i data-lucide="hand"></i> How to grab them</button>
+        </div>
+
+        <div class="card-b" style="padding-top:8px">
+          <div class="mapwrap">
+            <div class="nose"><i data-lucide="navigation"></i> Front of cabin</div>
+            <div class="plane" id="plane"></div>
+          </div>
+          <div class="legend">
+            <span><i class="free"></i> Free now</span>
+            <span><i class="occ"></i> Occupied</span>
+            <span><i class="you"></i> Your seats</span>
+            <span><i class="blocked"></i> Blocked / crew</span>
+          </div>
+          <div class="map-note">
+            <i data-lucide="info"></i>
+            <span>Live estimate from public seat data — most accurate &lt; 24h before departure. <span class="mini-demo">demo</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 5. SMART TIMELINE ===== -->
+      <section class="card" style="margin-top:18px">
+        <div class="card-h">
+          <span class="ci red"><i data-lucide="alarm-clock"></i></span>
+          <div>
+            <h2>Smart timeline</h2>
+            <div class="sub">Perfectly-timed nudges — pushed at the exact right moment.</div>
+          </div>
+          <span class="right mini-demo">demo</span>
+        </div>
+        <div class="card-b">
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div>
+      <!-- ===== 4. LIVE FLIGHT LOBBY ===== -->
+      <section class="card lobby">
+        <div class="card-h">
+          <span class="ci navy"><i data-lucide="radio"></i></span>
+          <div>
+            <h2>Live Flight Lobby</h2>
+            <div class="sub">Travelers on W6 2459, right now.</div>
+          </div>
+          <span class="right live-dot"><span class="b"></span> Live</span>
+        </div>
+        <div class="card-b">
+          <div class="lobby-count">
+            <span class="num" id="lobbyCount">7</span>
+            <div class="lc-txt">
+              <b><span id="lobbyCountWord">7</span> travelers from this flight are here</b>
+              <span id="lobbyBreakdown">2 regrouping · 4 offered to help</span>
+            </div>
+          </div>
+          <div class="avatars" id="avatars"></div>
+          <div class="feed" id="feed"></div>
+          <button class="join-lobby" id="joinLobby"><i data-lucide="user-plus"></i> Join the lobby (free)</button>
+        </div>
+      </section>
+
+      <!-- ===== ARCHITECTURE / HONESTY NOTE ===== -->
+      <div class="archnote">
+        <h3><i data-lucide="server"></i> Built to go live</h3>
+        <p>Everything here runs on <b>simulated real-time data</b> for the demo. Each piece maps to a real source — swap-in points are marked <code>TODO(live)</code> in the source:</p>
+        <ul>
+          <li><i data-lucide="check"></i><span>Status, gate &amp; countdown → <b>AeroDataBox</b> push webhooks</span></li>
+          <li><i data-lucide="check"></i><span>Free-seat map → <b>Amadeus SeatMap</b> + crowd-sourced data</span></li>
+          <li><i data-lucide="check"></i><span>Aircraft-swap alert → <b>AeroDataBox</b> aircraft-change event</span></li>
+          <li><i data-lucide="check"></i><span>Live Lobby feed → <b>Supabase Realtime</b> presence</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===== TOASTS ===== -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ===== GRAB MODAL ===== -->
+<div class="modal-bg" id="grabModal">
+  <div class="modal">
+    <div class="mh">
+      <span class="mi"><i data-lucide="hand"></i></span>
+      <div>
+        <h3>Grab <span id="modalSeats">14E + 14F</span></h3>
+        <span>Free seats, side by side — €0</span>
+      </div>
+    </div>
+    <ol class="grabsteps">
+      <li>Open your airline's app or <b>online check-in</b> (opens T-48h).</li>
+      <li>Go to <b>Seat selection</b> and tap the two green seats — <b id="modalSeats2">14E + 14F</b>.</li>
+      <li>If they're shown as free, they're <b>included at €0</b> — confirm and check in.</li>
+      <li>Done — you're seated together. <b>No swap, no asking anyone.</b></li>
+    </ol>
+    <div class="mnote">
+      <i data-lucide="info"></i>
+      <span>Availability is a live estimate — many passengers haven't picked yet, so "free now" isn't a guarantee. We'll re-check and nudge you the moment check-in opens.</span>
+    </div>
+    <button class="mclose" id="modalClose">Got it</button>
+  </div>
+</div>
+
+<!-- ===== DEPENDENCIES ===== -->
+<!-- TODO(live): replace seatmaps.js static templates with a flight-lookup edge fn that returns the real aircraft template + live occupancy -->
+<script src="seatmaps.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================================
+   *  SAMPLE FLIGHT (the demo). In production this comes from a flight-lookup
+   *  edge function fed by AeroDataBox / Amadeus, cached in Postgres.
+   *  TODO(live): const flight = await fetchFlight("W6 2459", todayISO);
+   * ========================================================================= */
+  var FLIGHT = {
+    airline: "wizz",
+    flightNo: "W6 2459",
+    from: "IST", to: "LHR",
+    templateKey: "wizz-a321neo",          // resolved from aircraft hint
+    aircraftHint: "A321neo",
+    yourSeats: ["11C", "32E"],            // the split-up group
+    freePair: ["14E", "14F"],             // free adjacent seats we surfaced
+    gate: "B12",
+    status: "ontime",                     // ontime | delayed
+    boardingInSec: 1 * 3600 + 12 * 60     // ~1h12m
+  };
+
+  var prefersReduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var TIMERS = [];                        // every setInterval id, for cleanup
+  function every(fn, ms){ var id = setInterval(fn, ms); TIMERS.push(id); return id; }
+  window.addEventListener("beforeunload", function(){ TIMERS.forEach(clearInterval); });
+
+  var S = window.SeatLogic;
+
+  /* ---- resolve the cabin template via seatmaps.js (NOT hardcoded) -------- */
+  // Prefer the aircraft hint (as a real API would give us), fall back to key.
+  var templateKey = S.seatmapKeyFromAircraft(FLIGHT.aircraftHint) || FLIGHT.templateKey;
+  var template = S.SEATMAPS[templateKey] || S.SEATMAPS[S.DEFAULT_BY_AIRLINE[FLIGHT.airline]];
+
+  /* =========================================================================
+   *  1. LIVE STATUS BAR — gate, status pill, boarding countdown
+   * ========================================================================= */
+  function renderHeader(){
+    document.getElementById("flightNumber").textContent = FLIGHT.flightNo;
+    document.getElementById("airlineName").textContent = template.airline + " · " + template.aircraft;
+    document.getElementById("gateNum").textContent = FLIGHT.gate;
+    document.getElementById("yourSeatsLabel").textContent = FLIGHT.yourSeats.join(" · ");
+
+    var pill = document.getElementById("statusPill");
+    if (FLIGHT.status === "delayed"){
+      pill.className = "pill status-delayed";
+      pill.innerHTML = '<i data-lucide="alert-triangle"></i> Delayed';
+    } else {
+      pill.className = "pill status-ontime";
+      pill.innerHTML = '<i data-lucide="check-circle-2"></i> On time';
+    }
+  }
+
+  // Live boarding countdown — ticks every second.
+  // TODO(live): seed from AeroDataBox boarding/scheduled time; refresh on webhook push.
+  var secsLeft = FLIGHT.boardingInSec;
+  var cdEl = document.getElementById("countdown");
+  function pad(n){ return (n<10?"0":"") + n; }
+  function tickCountdown(){
+    if (secsLeft <= 0){ cdEl.textContent = "Boarding now"; return; }
+    secsLeft--;
+    var h = Math.floor(secsLeft/3600),
+        m = Math.floor((secsLeft%3600)/60),
+        s = secsLeft%60;
+    cdEl.textContent = pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+  every(tickCountdown, 1000);
+
+  /* =========================================================================
+   *  2. FREE-SEAT FINDER — render the cabin from seatmaps.js + simulate
+   *     occupancy: most seats taken, your 2 seats, one FREE adjacent pair.
+   * ========================================================================= */
+  var freeSet = {}; FLIGHT.freePair.forEach(function(s){ freeSet[s.toUpperCase()] = true; });
+  var yourSet = {}; FLIGHT.yourSeats.forEach(function(s){ yourSet[s.toUpperCase()] = true; });
+
+  // Deterministic pseudo-random so the map is stable across re-renders.
+  function seeded(seed){ var x = Math.sin(seed) * 10000; return x - Math.floor(x); }
+
+  // Simulate live occupancy. ~78% occupied; a few scattered free singles
+  // (realistic — but only ONE adjacent FREE pair, the one we surface).
+  // TODO(live): replace with Amadeus SeatMap availability + crowd-sourced taps.
+  function simulateOccupancy(){
+    var occ = {};
+    var seed = 0;
+    for (var r = 1; r <= template.rows; r++){
+      template.cols.forEach(function(col){
+        seed++;
+        var id = r + col;
+        if (yourSet[id] || freeSet[id]) return;           // reserved states
+        occ[id] = seeded(seed) > 0.20;                    // ~80% taken
+      });
+    }
+    return occ;
+  }
+  var occupancy = simulateOccupancy();
+
+  function renderPlane(flashFree){
+    var plane = document.getElementById("plane");
+    plane.innerHTML = "";
+    for (var r = 1; r <= template.rows; r++){
+      var row = document.createElement("div");
+      row.className = "seatrow";
+      var isExit = template.exitRows.indexOf(r) > -1;
+      if (isExit) row.classList.add("exit-row");
+
+      var num = document.createElement("div");
+      num.className = "rnum"; num.textContent = r;
+      row.appendChild(num);
+
+      template.cols.forEach(function(col){
+        var id = r + col;
+        var seat = document.createElement("div");
+        var cls = "seat ";
+        if (yourSet[id]) cls += "you";
+        else if (freeSet[id]) cls += "free" + (flashFree ? " flash" : "");
+        else if (occupancy[id]) cls += "occ";
+        else cls += "free";
+        seat.className = cls;
+        seat.textContent = col;
+        seat.title = id + (yourSet[id] ? " — your seat" :
+                           freeSet[id] ? " — FREE, grab it" :
+                           occupancy[id] ? " — occupied" : " — free");
+        row.appendChild(seat);
+
+        if (col === template.aisleAfter){
+          var g = document.createElement("div");
+          g.className = "aisle";
+          row.appendChild(g);
+        }
+      });
+
+      if (isExit){
+        var ex = document.createElement("div");
+        ex.className = "exitlabel";
+        ex.innerHTML = '<i data-lucide="log-out" style="font-size:11px"></i>';
+        row.appendChild(ex);
+      }
+      plane.appendChild(row);
+    }
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function renderFreeCallout(){
+    document.getElementById("freeSeatA").textContent = FLIGHT.freePair[0];
+    document.getElementById("freeSeatB").textContent = FLIGHT.freePair[1];
+    var label = FLIGHT.freePair.join(" + ");
+    document.getElementById("modalSeats").textContent = label;
+    document.getElementById("modalSeats2").textContent = label;
+  }
+  if (prefersReduced){
+    var co = document.getElementById("freeCallout");
+    if (co) co.classList.remove("pulse");
+  }
+
+  /* =========================================================================
+   *  3. AIRCRAFT-SWAP ALERT — dismissible
+   * ========================================================================= */
+  document.getElementById("swapAlertClose").addEventListener("click", function(){
+    var a = document.getElementById("swapAlert");
+    a.style.transition = "opacity .25s, transform .25s, max-height .3s, margin .3s, padding .3s";
+    a.style.opacity = "0"; a.style.transform = "translateY(-6px)";
+    setTimeout(function(){ a.style.display = "none"; }, 260);
+  });
+  // TODO(live): show this when AeroDataBox emits an aircraft-type change event,
+  // then call seatmapKeyFromAircraft(newType) and re-render the map.
+
+  /* =========================================================================
+   *  4. LIVE FLIGHT LOBBY — counter, avatars, live-updating feed
+   * ========================================================================= */
+  var AV_COLORS = ["#E81932","#1f5fa6","#0c8a4d","#b7791f","#7c3aed","#0891b2","#db2777","#475569"];
+  function colorFor(name){
+    var sum = 0; for (var i=0;i<name.length;i++) sum += name.charCodeAt(i);
+    return AV_COLORS[sum % AV_COLORS.length];
+  }
+  function initials(name){
+    var p = name.trim().split(/\s+/);
+    return (p[0][0] + (p[1] ? p[1][0] : "")).toUpperCase();
+  }
+
+  var lobbyPeople = ["Maria","Tomasz","A. Family","Léa","Ivan","Sofia","You'll fit"];
+  var lobbyCount = 7;
+
+  function renderAvatars(){
+    var box = document.getElementById("avatars");
+    box.innerHTML = "";
+    var show = lobbyPeople.slice(0, 5);
+    show.forEach(function(name){
+      var a = document.createElement("div");
+      a.className = "av"; a.style.background = colorFor(name);
+      a.textContent = initials(name); a.title = name;
+      box.appendChild(a);
+    });
+    if (lobbyCount > 5){
+      var more = document.createElement("div");
+      more.className = "av more"; more.textContent = "+" + (lobbyCount - 5);
+      box.appendChild(more);
+    }
+  }
+
+  // Seed feed items (most recent first visually = appended at top).
+  var SEED_FEED = [
+    { name:"Maria",      icon:"💛", text:"<b>Maria</b> offered to swap her aisle seat <b>12C</b> 💛", time:"just now" },
+    { name:"A. Family",  icon:"👨‍👩‍👧", text:"A <b>family of 3</b> is looking to regroup near row 20", time:"1 min ago" },
+    { name:"Ivan",       icon:"🪟", text:"<b>Ivan</b> will trade a window for an aisle", time:"3 min ago" }
+  ];
+
+  // Items that "stream in" over time (Supabase Realtime presence/broadcast).
+  // TODO(live): subscribe to channel `flight:W6-2459`; render on presence + broadcast events.
+  var LIVE_FEED = [
+    { name:"System",  icon:"➕", text:"<b>+2 travelers</b> just joined the lobby", inc:2, system:true },
+    { name:"Sofia",   icon:"🤝", text:"<b>Sofia</b> can swap her middle seat <b>9E</b>", inc:1 },
+    { name:"System",  icon:"💚", text:"<b>2 free seats spotted</b> opening up near row 14", system:true },
+    { name:"Léa",     icon:"💬", text:"<b>Léa</b> is happy to move so a couple can sit together", inc:1 },
+    { name:"System",  icon:"👋", text:"<b>+1 traveler</b> joined — say hi", inc:1, system:true },
+    { name:"Tomasz",  icon:"✈️", text:"<b>Tomasz</b> confirmed his swap — reunited! 🎉", system:true }
+  ];
+
+  function addFeedItem(item, prepend){
+    var feed = document.getElementById("feed");
+    var el = document.createElement("div");
+    el.className = "feed-item" + (item.system ? " system" : "");
+    var fav = document.createElement("div");
+    fav.className = "fav";
+    fav.style.background = item.system ? "" : colorFor(item.name);
+    fav.textContent = item.icon || initials(item.name);
+    var txt = document.createElement("div");
+    var t = item.time || "just now";
+    txt.innerHTML = '<div class="ftxt">' + item.text + '</div><div class="ftime">' + t + '</div>';
+    el.appendChild(fav); el.appendChild(txt);
+    if (prepend && feed.firstChild) feed.insertBefore(el, feed.firstChild);
+    else feed.appendChild(el);
+  }
+
+  function renderLobby(){
+    document.getElementById("lobbyCount").textContent = lobbyCount;
+    document.getElementById("lobbyCountWord").textContent = lobbyCount;
+    SEED_FEED.forEach(function(it){ addFeedItem(it, false); });
+    renderAvatars();
+  }
+
+  // Stream live items in every few seconds.
+  var liveIdx = 0;
+  function streamFeed(){
+    if (liveIdx >= LIVE_FEED.length) return;       // stop when exhausted
+    var item = LIVE_FEED[liveIdx++];
+    addFeedItem(item, true);
+    if (item.inc){
+      lobbyCount += item.inc;
+      lobbyPeople.push(item.name + "-" + liveIdx);  // keep avatars growing
+      document.getElementById("lobbyCount").textContent = lobbyCount;
+      document.getElementById("lobbyCountWord").textContent = lobbyCount;
+      document.getElementById("lobbyBreakdown").textContent =
+        Math.max(2, Math.round(lobbyCount*0.3)) + " regrouping · " +
+        Math.max(4, Math.round(lobbyCount*0.55)) + " offered to help";
+      renderAvatars();
+    }
+  }
+  every(streamFeed, 4200);
+
+  // Join the lobby (free) — local-only for the demo.
+  document.getElementById("joinLobby").addEventListener("click", function(){
+    var btn = this;
+    if (btn.classList.contains("joined")) return;
+    btn.classList.add("joined");
+    btn.innerHTML = '<i data-lucide="check"></i> You\'re in the lobby';
+    if (window.lucide) lucide.createIcons();
+    lobbyCount++;
+    lobbyPeople.unshift("You");
+    document.getElementById("lobbyCount").textContent = lobbyCount;
+    document.getElementById("lobbyCountWord").textContent = lobbyCount;
+    renderAvatars();
+    addFeedItem({ name:"You", icon:"🙋", text:"<b>You</b> joined the lobby — others can now offer to swap", system:false }, true);
+    showToast("You're in the lobby", "We'll alert you the moment someone can swap.");
+    // TODO(live): supabase.channel('flight:W6-2459').track({ user, seats }) (presence)
+  });
+
+  /* =========================================================================
+   *  5. SMART TIMELINE — nudges with done / now / upcoming states
+   * ========================================================================= */
+  var TIMELINE = [
+    { state:"done", icon:"check", title:"Check-in opened", when:"T-48h", tag:"Done",
+      body:"We pinged you the second it opened — the best moment to grab free seats." },
+    { state:"now",  icon:"sparkles", title:"Free-seat grab window", when:"Now", tag:"Now",
+      body:"Seats 14E + 14F are free. Grab them before someone else does — it's free." },
+    { state:"up",   icon:"door-open", title:"Gate B12", when:"Posted", tag:"Live",
+      body:"Your gate is confirmed. We'll re-alert you if it changes." },
+    { state:"up",   icon:"luggage", title:"Boarding", when:"~in 1h12m", tag:"Upcoming",
+      body:"Show your reunion card at the gate if you still need a swap." },
+    { state:"up",   icon:"plane-takeoff", title:"On board — sit together", when:"At boarding", tag:"Upcoming",
+      body:"Take your seats beside the people who matter. €0 paid." }
+  ];
+  function renderTimeline(){
+    var box = document.getElementById("timeline");
+    box.innerHTML = "";
+    TIMELINE.forEach(function(it, i){
+      var item = document.createElement("div");
+      item.className = "tl-item";
+      var dotCls = it.state, tagCls = it.state;
+      var lineDone = (it.state === "done") ? " done" : "";
+      item.innerHTML =
+        '<div class="tl-rail">' +
+          '<div class="tl-dot ' + dotCls + '"><i data-lucide="' + it.icon + '"></i></div>' +
+          '<div class="tl-line' + lineDone + '"></div>' +
+        '</div>' +
+        '<div class="tl-body">' +
+          '<div class="tt-row"><b>' + it.title + '</b>' +
+          '<span class="when">' + it.when + '</span>' +
+          '<span class="tl-tag ' + tagCls + '">' + it.tag + '</span></div>' +
+          '<p>' + it.body + '</p>' +
+        '</div>';
+      box.appendChild(item);
+    });
+    if (window.lucide) lucide.createIcons();
+  }
+
+  /* =========================================================================
+   *  GRAB MODAL + TOASTS
+   * ========================================================================= */
+  var modal = document.getElementById("grabModal");
+  function openModal(){ modal.classList.add("open"); }
+  function closeModal(){ modal.classList.remove("open"); }
+  document.getElementById("grabBtn").addEventListener("click", function(){
+    openModal();
+    renderPlane(!prefersReduced);     // flash the free seats on the map
+  });
+  document.getElementById("modalClose").addEventListener("click", closeModal);
+  modal.addEventListener("click", function(e){ if (e.target === modal) closeModal(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeModal(); });
+
+  function showToast(title, sub){
+    var wrap = document.getElementById("toastWrap");
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = '<span class="ti"><i data-lucide="bell"></i></span>' +
+                  '<div><b>' + title + '</b><span>' + (sub||"") + '</span></div>';
+    wrap.appendChild(t);
+    if (window.lucide) lucide.createIcons();
+    setTimeout(function(){
+      t.style.transition = "opacity .3s, transform .3s";
+      t.style.opacity = "0"; t.style.transform = "translateY(10px)";
+      setTimeout(function(){ t.remove(); }, 320);
+    }, 4200);
+  }
+
+  // A simulated push, ~6s in, to make the page feel alive (Smart Timing Engine).
+  // TODO(live): these fire from AeroDataBox webhooks via a push service.
+  var pushed = setTimeout(function(){
+    showToast("Free seats still open — 14E + 14F", "Grab them at check-in before they're gone.");
+  }, 6000);
+  window.addEventListener("beforeunload", function(){ clearTimeout(pushed); });
+
+  /* =========================================================================
+   *  INIT
+   * ========================================================================= */
+  renderHeader();
+  renderFreeCallout();
+  renderPlane(false);
+  renderLobby();
+  renderTimeline();
+  if (window.lucide) lucide.createIcons();
+})();
+</script>
+</body>
+</html>
